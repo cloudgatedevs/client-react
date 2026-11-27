@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createCloudgateWebSockets,
   parseWebSocketBase,
+  createCloudgatePlatform,
 } from "../src/index.js";
 
 // ------------------------------------------------------------
@@ -22,6 +23,7 @@ class FakeWebSocket {
     this.onmessage = null;
     this.onerror = null;
     this.onclose = null;
+    this.sent = [];
     FakeWebSocket.instances.push(this);
   }
 
@@ -33,6 +35,8 @@ class FakeWebSocket {
   simulateMessage(data) {
     this.onmessage?.({ data });
   }
+
+  send(data) { this.sent.push(data); }
 
   simulateClose(code = 1006) {
     this.readyState = FakeWebSocket.CLOSED;
@@ -52,6 +56,7 @@ function makeManager(overrides = {}) {
     environment: "sbx",
     username: "user",
     password: "pass!123",
+    authentication: "basic",
     WebSocket: FakeWebSocket,
     logger: false,
     ...overrides,
@@ -90,6 +95,7 @@ test("environment embedded in baseUrl is used when no explicit env", () => {
     baseUrl: "https://acme.cloudgate.dev/prod",
     username: "u",
     password: "p",
+    authentication: "basic",
     WebSocket: FakeWebSocket,
     logger: false,
   });
@@ -176,8 +182,8 @@ test("status callbacks fire in order", () => {
   sockets.dispose();
 });
 
-test("missing credentials still connects (no Authorization param)", () => {
-  const sockets = makeManager({ username: "", password: "" });
+test("explicit anonymous mode connects without credentials or an Authorization param", () => {
+  const sockets = makeManager({ username: "", password: "", authentication: "anonymous" });
   assert.equal(sockets.hasCredentials, false);
   sockets.connect("table-session", { onMessage: () => {} });
   const url = new URL(FakeWebSocket.instances[0].url);
@@ -196,4 +202,31 @@ test("function baseUrl is re-read and can defer connection", () => {
   assert.equal(FakeWebSocket.instances.length, 1);
   assert.ok(FakeWebSocket.instances[0].url.startsWith("wss://store.cloudgate.dev/ws/sbx/"));
   sockets.dispose();
+});
+
+test('the React platform session is used by default without passing a token or auth option', async t => {
+  const previous = globalThis.window;
+  globalThis.window = { location: { search: '', hostname: 'app.example.test' } };
+  t.after(() => { globalThis.window = previous; });
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  const client = createCloudgatePlatform({ idpBaseUrl: 'https://hub.example.test', apiUrl: 'https://api.example.test',
+    gatewayUrl: 'https://acme.cloudgate.dev', tenancyName: 'acme', storage });
+  const token = `e30.${Buffer.from(JSON.stringify({ sub: '10', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.sig`;
+  client.auth.setSession({ accessToken: token });
+  const sockets = makeManager({ authentication: undefined });
+  t.after(() => sockets.dispose());
+  const statuses = [], seen = [];
+  sockets.connect('events', { onMessage: value => seen.push(value), onStatus: value => statuses.push(value) });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(FakeWebSocket.instances.length, 1);
+  const ws = FakeWebSocket.instances[0];
+  assert.equal(new URL(ws.url).searchParams.has('Authorization'), false);
+  ws.simulateOpen();
+  assert.deepEqual(JSON.parse(ws.sent[0]), { type: 'authenticate', token });
+  assert.equal(statuses.at(-1), 'authenticating');
+  ws.simulateMessage('{"type":"authenticated"}');
+  assert.equal(statuses.at(-1), 'open');
+  ws.simulateMessage('{"event":"ready"}');
+  assert.deepEqual(seen, [{ event: 'ready' }]);
 });
