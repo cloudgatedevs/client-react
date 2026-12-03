@@ -5,6 +5,19 @@ authentication and developer tools. The API, auth and WebSocket primitives are p
 `@cloudgatedevs/cloudgate-client`, a dependency of this package. For Angular, Vue or an app that only needs
 API/auth/WebSocket helpers, install that smaller package directly.
 
+## SDK choices and focused templates
+
+This repository maintains the business SDK and the lightweight
+[`@cloudgatedevs/cloudgate-app`](packages/app-sdk/README.md) package. The latter shares
+the native platform clients and supports owner sign-in, agents and AI building without
+a business layout, widget library, router or global theme. Use it for Customer App and
+Website templates, or custom source. The dependency-free core client remains separate.
+
+Business Workspace uses this repository's existing React SDK. Its `CloudgateBackoffice`
+accepts a `features` map to enable only needed modules; omitted flags keep legacy defaults.
+Only the Widget Library menu option is removed. Widget exports, gallery routes and docs
+remain. See [release and compatibility notes](docs/template-rollout.md).
+
 ## Install and migrate
 
 ```sh

@@ -29,7 +29,7 @@ export function Layout({ developerMode = true, agents = true }) {
   const showDeveloperDock = developerMode && can(P.DeveloperAccess) && import.meta.env?.VITE_CLOUDGATE_BUILD_PREVIEW !== 'true';
   // AI agents show as icons in the bottom bar for users whose profile links a Cloudgate account; the provider decides.
   const showAgents = agents && import.meta.env?.VITE_CLOUDGATE_BUILD_PREVIEW !== 'true';
-  const { navigation: allNavigation, identity, client, basePath, backofficePath } = useCloudgate();
+  const { navigation: allNavigation, identity, client, basePath, backofficePath, features } = useCloudgate();
   const navigation = filterPermissionNavigation(allNavigation, can, basePath);
   const { currentUser } = useAuthContext();
   const [open, setOpen] = useState(false);
@@ -108,7 +108,7 @@ export function Layout({ developerMode = true, agents = true }) {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <Link to="/" className="btn-ghost btn-sm"><Globe size={16} aria-hidden="true" />View website</Link>
-            <NotificationBell />
+            {features.notifications && <NotificationBell />}
             <span className={`environment-pill ${isProduction ? 'is-production' : ''}`}>
               <span aria-hidden="true" />{environment ? (isProduction ? 'Production' : 'Sandbox') : 'Connecting…'}
             </span>
@@ -151,7 +151,7 @@ export function Layout({ developerMode = true, agents = true }) {
           <Link to="/" className="btn-ghost p-2" title="View website">
             <Globe size={21} aria-hidden="true" /><span className="sr-only">View website</span>
           </Link>
-          <NotificationBell />
+          {features.notifications && <NotificationBell />}
           <AccountMenu />
         </header>
         <main ref={main} tabIndex={-1} className="app-main flex-1 overflow-y-auto" id="main-content">

@@ -8,6 +8,7 @@ import { ToastProvider } from './components/Toaster.jsx';
 import { Layout } from './components/Layout.jsx';
 import { ScreenLoader } from './components/ScreenLoader.jsx';
 import { PLATFORM_NAV } from './components/navConfig.jsx';
+import { normalizeBackofficeFeatures, filterFeatureNavigation, backofficeFeatureEnabled } from './features.js';
 import { assertNoPlatformRouteConflicts, collectRoutePaths, legacyPaymentRedirects, normalizeBackofficeBasePath, scopeNavigation, scopedBackofficePath, SDK_PAYMENT_ROUTES } from './routing.js';
 import { PublicHomeGate } from './PublicHomeGate.jsx';
 const page = (load, name) => lazy(() => load().then(module => ({ default: module[name] })));
@@ -32,8 +33,8 @@ const EmailTemplate = page(() => import('./pages/EmailTemplate.jsx'), 'EmailTemp
 const AppNotifications = page(() => import('./pages/AppNotifications.jsx'), 'AppNotifications');
 const WebsiteSettings = page(() => import('./pages/WebsiteSettings.jsx'), 'WebsiteSettings');
 const WidgetLibrary = page(() => import('./pages/WidgetLibrary.jsx'), 'WidgetLibrary');
-function Workspace({ sharedSettings }) {
-  const content = <ToastProvider><NotificationsProvider><Suspense fallback={<ScreenLoader />}><Outlet /></Suspense></NotificationsProvider></ToastProvider>;
+function Workspace({ sharedSettings, features }) {
+  const content = <ToastProvider><NotificationsProvider enabled={features.notifications}><Suspense fallback={<ScreenLoader />}><Outlet /></Suspense></NotificationsProvider></ToastProvider>;
   return sharedSettings ? content : <SettingsProvider>{content}</SettingsProvider>;
 }
 const relativeRoutes = children => Children.map(children, child => isValidElement(child) ? cloneElement(child,
@@ -45,15 +46,17 @@ function LegacyRedirect({ to }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 /** Mount inside your router. Children are your application's own Route elements. */
-export function CloudgateBackoffice({ client, metadata, navigation = [], children, fallback = '/profile', developerMode = true, agents = true, basePath = '', publicHome, publicRoutes }) {
+export function CloudgateBackoffice({ client, metadata, navigation = [], children, fallback = '/profile', developerMode = true, agents = true, basePath = '', publicHome, publicRoutes, features: featureInput }) {
   const navigate = useNavigate();
+  const features = useMemo(() => normalizeBackofficeFeatures(featureInput), [featureInput]);
+  const platformNavigation = useMemo(() => filterFeatureNavigation(PLATFORM_NAV, features), [features]);
   const base = normalizeBackofficeBasePath(basePath);
   if (publicHome && !base) throw new Error('Set a back office basePath when providing a public home page.');
   if (publicRoutes && !publicHome) throw new Error('Provide a public home page when adding public website routes.');
   if (publicHome) assertNoPlatformRouteConflicts([
     ...collectRoutePaths(createRoutesFromChildren(publicRoutes)), `${base}/*`,
   ], ['/account/profile', '/account/wallet']);
-  const nav = useMemo(() => scopeNavigation([...navigation, ...PLATFORM_NAV], base), [navigation, base]);
+  const nav = useMemo(() => scopeNavigation([...navigation, ...platformNavigation], base), [navigation, platformNavigation, base]);
   const path = value => scopedBackofficePath(base, value);
   const appRoutes = relativeRoutes(children);
   const platformRoutes = <>
@@ -69,14 +72,15 @@ export function CloudgateBackoffice({ client, metadata, navigation = [], childre
       <Route path="settings" element={<WebsiteSettings />} />
       <Route path="widgets/*" element={<WidgetLibrary />} />
   </>;
+  const enabledPlatformRoutes = Children.toArray(platformRoutes.props.children).filter(route => backofficeFeatureEnabled(route.props.path, features));
   const unscoped = value => base && (value === base || value.startsWith(`${base}/`)) ? value.slice(base.length) || '/' : value;
   const appPaths = [...collectRoutePaths(createRoutesFromChildren(appRoutes)), ...navigationPaths(navigation).map(unscoped)];
   assertNoPlatformRouteConflicts(appPaths, collectRoutePaths(createRoutesFromChildren(platformRoutes)));
   const paymentRedirects = legacyPaymentRedirects(appPaths);
   const routes = <Routes>
-    <Route path={base || '/'} element={<RequireAuth />}><Route element={<RequireAdmin />}><Route element={<Workspace sharedSettings={!!publicHome} />}><Route element={<Layout developerMode={developerMode} agents={agents} />}>
+    <Route path={base || '/'} element={<RequireAuth />}><Route element={<RequireAdmin />}><Route element={<Workspace sharedSettings={!!publicHome} features={features} />}><Route element={<Layout developerMode={developerMode} agents={agents} />}>
       {appRoutes}
-      {platformRoutes}
+      {enabledPlatformRoutes}
       {paymentRedirects.map(({ from, to }) => <Route key={from} path={from.slice(1)} element={<LegacyRedirect to={path(to)} />} />)}
       <Route path="*" element={<Navigate to={path(fallback)} replace />} />
     </Route></Route></Route></Route>
@@ -84,15 +88,15 @@ export function CloudgateBackoffice({ client, metadata, navigation = [], childre
       <Route path="/" element={publicHome} />
       <Route element={<RequireAuth />}><Route element={<Suspense fallback={<ScreenLoader />}><PublicAccountLayout /></Suspense>}>
         <Route path="/account/profile" element={<Profile showAccountLink={false} />} />
-        <Route path="/account/wallet" element={<PublicWallet />} />
+        {features.wallet && <Route path="/account/wallet" element={<PublicWallet />} />}
       </Route></Route>
       {publicRoutes}
     </Route>}
-    {base && [...new Set([...navigationPaths([...navigation, ...PLATFORM_NAV]), ...paymentRedirects.map(({ from }) => from), '/profile', '/account/settings', '/about', '/notifications', '/sample-users'])]
+    {base && [...new Set([...navigationPaths([...navigation, ...platformNavigation]), ...paymentRedirects.map(({ from }) => from), '/profile', '/account/settings', '/about', '/notifications', '/sample-users'])]
       .filter(value => value !== '/' && value !== base && !value.startsWith(`${base}/`)).map(value => <Route key={value} path={value} element={<LegacyRedirect to={path(value)} />} />)}
     <Route path="*" element={<Navigate to={publicHome ? '/' : path(fallback)} replace />} />
   </Routes>;
-  return <CloudgateProvider client={client} metadata={metadata} navigation={nav} basePath={base} publicWebsite={!!publicHome}><AuthProvider publicAccess={!!publicHome} onLogoutRedirect={publicHome ? () => navigate('/', { replace: true }) : undefined}>
+  return <CloudgateProvider client={client} metadata={metadata} navigation={nav} basePath={base} publicWebsite={!!publicHome} features={features}><AuthProvider publicAccess={!!publicHome} onLogoutRedirect={publicHome ? () => navigate('/', { replace: true }) : undefined}>
     {publicHome ? <SettingsProvider publicAccess>{routes}</SettingsProvider> : routes}
   </AuthProvider></CloudgateProvider>;
 }

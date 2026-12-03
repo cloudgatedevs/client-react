@@ -15,10 +15,11 @@ export interface NavigationGroup extends NavigationBase {
   id: string; children: NavigationItem[]; defaultExpanded?: boolean; to?: never;
 }
 export type NavigationItem = NavigationLink | NavigationGroup;
+export type BackofficeFeatures = Partial<Record<'analytics' | 'logs' | 'payments' | 'people' | 'messaging' | 'media' | 'branding' | 'settings' | 'notifications' | 'wallet', boolean>>;
 export interface AppMetadata { id?: string; name?: string; description?: string; version?: string; workflows?: { file?: string; projectPath?: string }; [key: string]: unknown }
-export interface CloudgateContextValue { client: CloudgatePlatform; metadata: AppMetadata; navigation: NavigationItem[]; identity: AppIdentity | null; basePath: string; publicWebsite: boolean; backofficePath(path?: string): string }
-export function CloudgateProvider(props: { client: CloudgatePlatform; metadata?: AppMetadata; navigation?: NavigationItem[]; children?: ReactNode; basePath?: string; publicWebsite?: boolean }): ReactNode;
-export function CloudgateBackoffice(props: { client: CloudgatePlatform; metadata?: AppMetadata; navigation?: NavigationItem[]; children?: ReactNode; fallback?: string; developerMode?: boolean; /** Show AI agent icons in the bottom bar to users with a linked Cloudgate account (default true). */ agents?: boolean; basePath?: string; publicHome?: ReactNode; publicRoutes?: ReactNode }): ReactNode;
+export interface CloudgateContextValue { client: CloudgatePlatform; metadata: AppMetadata; navigation: NavigationItem[]; identity: AppIdentity | null; basePath: string; publicWebsite: boolean; features: BackofficeFeatures; backofficePath(path?: string): string }
+export function CloudgateProvider(props: { client: CloudgatePlatform; metadata?: AppMetadata; navigation?: NavigationItem[]; children?: ReactNode; basePath?: string; publicWebsite?: boolean; features?: BackofficeFeatures }): ReactNode;
+export function CloudgateBackoffice(props: { client: CloudgatePlatform; metadata?: AppMetadata; navigation?: NavigationItem[]; children?: ReactNode; fallback?: string; developerMode?: boolean; /** Show AI agent icons in the bottom bar to users with a linked Cloudgate account (default true). */ agents?: boolean; basePath?: string; publicHome?: ReactNode; publicRoutes?: ReactNode; features?: BackofficeFeatures }): ReactNode;
 export function useCloudgate(): CloudgateContextValue;
 export const PLATFORM_NAV: NavigationItem[];
 export interface AuthContextValue {
@@ -49,7 +50,7 @@ export function PayInvoice(props: { client: CloudgatePlatform; environment?: str
 export function PayWithEzarButton(props: { paymentId: number; environment?: 'sbx' | 'sandbox' | 'prod' | 'production'; onPaid?: (operation: UserWalletOperation) => void | Promise<void>; onClose?: () => void; disabled?: boolean; className?: string; children?: ReactNode }): ReactNode;
 export function SettingsProvider(props: { children?: ReactNode; publicAccess?: boolean }): ReactNode;
 export function useSettings(): { settings: AppearanceValues; allowSelfRegistration: boolean; loading: boolean; error: Error | null; save(values: AppearanceValues): Promise<AppearanceValues>; reload(): void };
-export function NotificationsProvider(props: { children?: ReactNode }): ReactNode;
+export function NotificationsProvider(props: { children?: ReactNode; enabled?: boolean }): ReactNode;
 export function useNotifications(): { api: CloudgatePlatform['notifications']; unread: number; revision: number; connection: string; refresh(): Promise<void>; onAgentsChanged(listener: (message: AgentsChangedMessage) => void): () => void };
 export function NotificationBell(): ReactNode;
 export interface ToastOptions { id?: string; title?: ReactNode; description?: ReactNode; tone?: 'info' | 'success' | 'warning' | 'danger'; duration?: number; action?: { label: ReactNode; onClick?: () => void }; icon?: ComponentType<any> }

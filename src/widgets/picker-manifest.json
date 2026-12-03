@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "sdkVersion": "0.2.0",
-  "fingerprint": "dde0338689b3205bf1afcb604b31bc581a1bd4c5ec3c81ce88bebc3fbb8e69d0",
+  "sdkVersion": "0.3.0",
+  "fingerprint": "25b33adf9871f6cd0c6c47b3b1c7154de65249ce21ca61a489ae9983c8c7dde5",
   "sourceFiles": [
     "admin-styling-guidance.js",
     "calendar-catalog.js",

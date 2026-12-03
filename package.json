@@ -1,6 +1,6 @@
 {
   "name": "@cloudgatedevs/cloudgate-client-react",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Complete Cloudgate React SDK with back office, native platform APIs, authentication, widgets, themes and developer tools.",
   "type": "module",
   "main": "./src/index.js",
@@ -47,7 +47,9 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "build": "node scripts/build.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "build:app": "node scripts/build-app-sdk.mjs",
+    "pack:app": "npm pack ./packages/app-sdk"
   },
   "bin": {
     "cloudgate-widgets": "./src/widgets/cli.mjs",

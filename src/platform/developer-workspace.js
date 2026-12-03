@@ -5,7 +5,7 @@ export function createDeveloperWorkspaceClient({ request, resolveAppIdentity, pr
   const configuredFocus = String(projectPath ?? '').trim();
   const focus = configuredFocus === '' ? '*' : configuredFocus.replace(/^\/+|\/+$/g, '');
   return {
-    async open({ returnUrl, sdkVersion, sdkSource }, options) {
+    async open({ returnUrl, sdkVersion, sdkSource, sdkPackage }, options) {
       if (!focus) throw Object.assign(new Error('Developer mode is not set up for this app yet. Set VITE_CLOUDGATE_API_PROJECT to the Cloudgate controller path this app uses, or to * for every controller your account can access, then redeploy the app.'), { code: 'developer-controller-required' });
       if (focus !== '*' && !/^[a-zA-Z0-9_-]{1,256}$/.test(focus)) throw new Error('The configured developer controller path is invalid. Use one controller path or "*".');
       const app = await resolveAppIdentity();
@@ -14,6 +14,7 @@ export function createDeveloperWorkspaceClient({ request, resolveAppIdentity, pr
       const value = await request('developer-workspace', { ...options, body: {
         webAppId: app.webAppId, environment: /^prod/.test(app.environment) ? 'prod' : 'sbx', returnUrl: url.href,
         projectPath: focus,
+        ...(sdkPackage ? { sdkPackage } : {}),
         ...(sdkVersion ? { sdkVersion, sdkSource: sdkSource === 'local' ? 'local' : 'npm' } : {}),
       } });
       if (focus === '*' ? value.controllerId || value.controllerPath !== '*'
@@ -25,11 +26,12 @@ export function createDeveloperWorkspaceClient({ request, resolveAppIdentity, pr
         throw new Error('Cloudgate returned an invalid developer workspace URL.');
       return { ...value, frameUrl: frame.href, frameOrigin: frame.origin };
     },
-    async sdkStatus({ runningVersion, sdkSource } = {}, options = {}) {
+    async sdkStatus({ runningVersion, sdkSource, sdkPackage } = {}, options = {}) {
       const app = await resolveAppIdentity();
       const query = new URLSearchParams({ webAppId: app.webAppId });
       if (runningVersion) query.set('runningVersion', runningVersion);
       if (sdkSource) query.set('sdkSource', sdkSource);
+      if (sdkPackage) query.set('sdkPackage', sdkPackage);
       return request(`developer-workspace/sdk-status?${query}`, { ...options, method: 'GET' });
     },
   };

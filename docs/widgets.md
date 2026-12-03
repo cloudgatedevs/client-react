@@ -7,8 +7,9 @@ authentication or back-office providers. The existing `/react` Table remains
 compatible; new modules should use the new `DataTable`.
 
 The interactive library lives at `/backoffice/widgets` (or `<basePath>/widgets`).
-Its menu appears above Administration and requires `backoffice.widgets.view`
-plus back-office access. Admin and Contributor receive the new grant by default;
+The business navigation omits the Widget Library menu option. The gallery remains
+available at that route and requires `backoffice.widgets.view` plus back-office
+access. Admin and Contributor receive the new grant by default;
 User and custom roles do not. Role owners can change this in the permission tree.
 The gallery uses fictional data and its appearance controls do not save settings.
 
