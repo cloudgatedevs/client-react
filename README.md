@@ -7,8 +7,9 @@ API/auth/WebSocket helpers, install that smaller package directly.
 
 ## SDK choices and focused templates
 
-This repository maintains the business SDK and the lightweight
-[`@cloudgatedevs/cloudgate-app`](packages/app-sdk/README.md) package. The latter shares
+This repository maintains the business SDK. The lightweight
+[`@cloudgatedevs/cloudgate-app`](https://github.com/cloudgatedevs/client-react-app) package
+has its own repository, build and release process. It shares
 the native platform clients and supports owner sign-in, agents and AI building without
 a business layout, widget library, router or global theme. Use it for Customer App and
 Website templates, or custom source. The dependency-free core client remains separate.
